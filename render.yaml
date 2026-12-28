@@ -10,7 +10,7 @@ services:
       - key: DATABASE_URL
         sync: false # Set this manually in Render Dashboard to your paid DB link
       - key: REDIS_URL
-        value: rediss://default:AUrLAAIncDJlYjkyNGE2YTFmOWY0OWQ5YjZjYWE2MWU0ZTA2NzAwN3AyMTkxNDc@helpful-basilisk-19147.upstash.io:6379
+       sync: false # Set this manually in Render Dashboard
       - key: JWT_SECRET
         generateValue: true
       - key: NODE_ENV
