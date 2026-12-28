@@ -1,15 +1,23 @@
-name: Keep Backend Alive
-
+name: Keep-alive and daily health check
 on:
   schedule:
-    - cron: '*/10 * * * *' # Every 10 minutes
-  workflow_dispatch: # Allows manual trigger
-
+    - cron: '17 13 * * *'
+  workflow_dispatch:
 jobs:
-  ping:
+  keep-alive:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Backend
-        run: curl -s https://spa-backend-mvb1.onrender.com/health
-      - name: Ping Frontend
-        run: curl -s https://www.sportsprophecyapp.com/
+      - name: Ping Redis (prevents Upstash 14-day inactivity deletion)
+        run: |
+          curl -s -X POST "${{ secrets.UPSTASH_REDIS_REST_URL }}" -H "Authorization: Bearer ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}"
+          echo
+      - name: Wake backend and check health
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/h.txt -w '%{http_code}' --max-time 90 https://spa-backend-mvb1.onrender.com/health) || code=000
+            echo "Attempt $i: HTTP $code $(cat /tmp/h.txt 2>/dev/null)"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "Health check failed after 3 attempts"
+          exit 1
