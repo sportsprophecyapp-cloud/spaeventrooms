@@ -19,7 +19,39 @@ interface EmailOptions {
 }
 
 export const sendEmail = async (options: EmailOptions) => {
-    // First choice: SendGrid Web API (SENDGRID_API_KEY / SENDGRID_FROM_EMAIL)
+    // First choice: Resend API (RESEND_API_KEY / RESEND_FROM_EMAIL)
+    const resendApiKey = process.env.RESEND_API_KEY;
+    const resendFromEmail = process.env.RESEND_FROM_EMAIL;
+    if (resendApiKey && resendFromEmail) {
+        try {
+            const response = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${resendApiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    from: `Events Arena <${resendFromEmail}>`,
+                    to: [options.to],
+                    subject: options.subject,
+                    text: options.text,
+                    html: options.html || options.text
+                })
+            });
+            if (response.status === 200) {
+                console.log(`[EMAIL SENT] Message sent to ${options.to} via Resend`);
+                return true;
+            }
+            const errorBody = await response.text();
+            console.error('[FATAL] Email could not be sent:', response.status, errorBody);
+            return false;
+        } catch (error) {
+            console.error('[FATAL] Email could not be sent:', error);
+            return false;
+        }
+    }
+
+    // Second choice: SendGrid Web API (SENDGRID_API_KEY / SENDGRID_FROM_EMAIL)
     const sendGridApiKey = process.env.SENDGRID_API_KEY;
     const sendGridFromEmail = process.env.SENDGRID_FROM_EMAIL;
     if (sendGridApiKey && sendGridFromEmail) {
@@ -53,7 +85,7 @@ export const sendEmail = async (options: EmailOptions) => {
         }
     }
 
-    // Second choice: SMTP via nodemailer (EMAIL_USER / EMAIL_PASS)
+    // Third choice: SMTP via nodemailer (EMAIL_USER / EMAIL_PASS)
     // FALLBACK: If authentication is missing/default, Log to Console (Dev Mode)
     const isConfigured = process.env.EMAIL_USER && process.env.EMAIL_PASS;
 

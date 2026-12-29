@@ -229,6 +229,16 @@ export const getNhlPlayoffs = async (req: Request, res: Response) => {
 };
 
 // ─── FIFA WORLD CUP HUB ────────────────────────────────────────────────────
+// Mini-batch honesty fix: ESPN's default fifa.world scoreboard returns its
+// placeholder event for the NEXT final (future date, but flagged
+// STATUS_FINAL_AET with a fake clock and placeholder teams). Passing that
+// through made the site display a fabricated finished final. Rules now:
+//  - an event dated in the future can never be a result: drop it if the
+//    feed claims it is completed, otherwise present it as a scoreless
+//    scheduled fixture;
+//  - scores/winner are only exposed for events that have actually happened
+//    (date reached AND feed says completed, or the match is in progress);
+//  - phase is only reported once at least one match has kicked off.
 export const getWorldCup = async (req: Request, res: Response) => {
     try {
         const response = await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?limit=100');
@@ -238,45 +248,56 @@ export const getWorldCup = async (req: Request, res: Response) => {
         const league = data.leagues?.[0];
         const season = league?.season;
         const events = data.events || [];
+        const now = Date.now();
 
-        const matches = events.map((event: any) => {
+        const matches: any[] = [];
+
+        for (const event of events) {
             const comp = event.competitions?.[0];
             const competitors = comp?.competitors || [];
             const home = competitors.find((c: any) => c.homeAway === 'home');
             const away = competitors.find((c: any) => c.homeAway === 'away');
 
-            return {
+            const eventTime = new Date(event.date).getTime();
+            const feedCompleted = comp?.status?.type?.completed || false;
+            const feedState = comp?.status?.type?.state || '';
+            const isFuture = !isNaN(eventTime) && eventTime > now;
+
+            // Future-dated "completed" events are feed placeholders, not
+            // results - never surface their teams or scores.
+            if (isFuture && feedCompleted) continue;
+
+            const inProgress = feedState === 'in';
+            const hasHappened = !isFuture && (feedCompleted || inProgress);
+
+            const teamView = (c: any) => c ? {
+                id: c.team.id,
+                name: c.team.displayName,
+                abbr: c.team.abbreviation,
+                logo: c.team.logo,
+                color: `#${c.team.color}`,
+                score: hasHappened ? c.score : null,
+                winner: hasHappened ? c.winner : undefined,
+            } : null;
+
+            matches.push({
                 id: event.id,
                 name: event.name,
                 date: event.date,
                 venue: comp?.venue?.fullName || '',
-                status: comp?.status?.type?.description || 'Scheduled',
-                statusDetail: comp?.status?.type?.detail || '',
-                completed: comp?.status?.type?.completed || false,
-                home: home ? {
-                    id: home.team.id,
-                    name: home.team.displayName,
-                    abbr: home.team.abbreviation,
-                    logo: home.team.logo,
-                    color: `#${home.team.color}`,
-                    score: home.score,
-                    winner: home.winner,
-                } : null,
-                away: away ? {
-                    id: away.team.id,
-                    name: away.team.displayName,
-                    abbr: away.team.abbreviation,
-                    logo: away.team.logo,
-                    color: `#${away.team.color}`,
-                    score: away.score,
-                    winner: away.winner,
-                } : null,
-            };
-        });
+                status: hasHappened ? (comp?.status?.type?.description || 'Scheduled') : 'Scheduled',
+                statusDetail: hasHappened ? (comp?.status?.type?.detail || '') : '',
+                completed: hasHappened && feedCompleted,
+                home: teamView(home),
+                away: teamView(away),
+            });
+        }
+
+        const anyKickedOff = matches.some((m: any) => new Date(m.date).getTime() <= now);
 
         res.json({
             tournament: season?.displayName || '2026 FIFA World Cup',
-            phase: season?.type?.name || 'Group Stage',
+            phase: anyKickedOff ? (season?.type?.name || null) : null,
             startDate: season?.startDate,
             matches,
         });

@@ -25,6 +25,28 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
     }
 };
 
+// 1b. OPTIONAL AUTHENTICATE: For public read endpoints. If a valid JWT is
+// present it is attached as req.user; otherwise the request continues as
+// anonymous (req.user stays undefined). Never rejects.
+export const optionalAuthenticate = async (req: AuthRequest, res: Response, next: NextFunction) => {
+    const token = req.headers.authorization?.split(' ')[1];
+
+    if (!token) {
+        return next();
+    }
+
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET) as any;
+        // Password-reset tokens are not session tokens
+        if (decoded && !decoded.type) {
+            req.user = decoded;
+        }
+    } catch (error) {
+        // Invalid/expired token on a public route: treat as anonymous
+    }
+    next();
+};
+
 // 2. HAS PERMISSION: Checks for specific rights (NEW)
 export const hasPermission = (required: string) => {
     return (req: AuthRequest, res: Response, next: NextFunction) => {

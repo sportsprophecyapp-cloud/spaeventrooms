@@ -19,7 +19,12 @@ export class GlobalLobbyRoom extends BaseRoom {
         this.ioNamespace = io.of(`/rooms/${this.roomId}`);
         this.ioNamespace.on('connection', (socket) => {
             console.log(`User joined Global Lobby: ${socket.id}`);
-            socket.on('join_room', (room) => socket.join(room));
+            // Private user:<id> channels only ever join on the default
+            // namespace after JWT verification (SocketService) - never here.
+            socket.on('join_room', (room) => {
+                if (typeof room === 'string' && room.startsWith('user:')) return;
+                socket.join(room);
+            });
         });
     }
 

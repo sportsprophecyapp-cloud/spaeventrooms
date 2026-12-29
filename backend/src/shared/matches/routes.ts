@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { getMatchesByLeague } from './controller';
-import { authenticate } from '../auth/middleware';
+import { optionalAuthenticate } from '../auth/middleware';
 
 const router = Router({ mergeParams: true });
 
-// All match routes require a logged-in user
-router.use(authenticate);
-
-router.get('/', getMatchesByLeague);
+// Match listings are public reads (mirrors the soccer room router, whose
+// GET /matches is unauthenticated). A valid token, when sent, only
+// personalises the result (matches the user already picked are filtered).
+router.get('/', optionalAuthenticate, getMatchesByLeague);
 
 export default router;

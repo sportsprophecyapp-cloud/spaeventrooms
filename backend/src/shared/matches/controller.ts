@@ -6,7 +6,9 @@ export const getMatchesByLeague = async (req: Request, res: Response) => {
     const roomId = req.params.roomId;
     const { league } = req.query;
 
-    const userId = (req as any).user?.id;
+    // Null for anonymous visitors: the LEFT JOIN then matches no predictions,
+    // so guests see the full fixture list instead of a login wall.
+    const userId = (req as any).user?.id ?? null;
 
     if (roomId === 'nhl') {
         try {
