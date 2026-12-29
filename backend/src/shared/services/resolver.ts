@@ -78,7 +78,7 @@ export const resolveSoccerPredictions = async () => {
                     [resultStatus, pointsEarned, id]
                 );
             }
-                    } catch (rowErr) { console.error('Soccer resolver row failed', id, rowErr)}        }
+                    } catch (rowErr) { console.error('Soccer resolver row failed', row.id, rowErr)}        }
 
         // --- STALE CLEANUP PASS ---
         // Identify predictions for matches that started > 8 days ago and are STILL pending.

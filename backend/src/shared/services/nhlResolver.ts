@@ -63,7 +63,7 @@ export const resolveNhlPredictions = async () => {
                 'UPDATE nhl_predictions SET result = $1, points_earned = $2 WHERE id = $3',
                 [resultStatus, pointsEarned, id]
             );
-            } catch (rowErr) { console.error('NHL resolver row failed', id, rowErr)}}
+            } catch (rowErr) { console.error('NHL resolver row failedrow.id, rowErr)}}
 
         const staleCount = await query(`
             UPDATE nhl_predictions p
