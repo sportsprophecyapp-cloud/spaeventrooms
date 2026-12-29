@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';import { dbQuery } from '../database/postgres';
+import jwt from 'jsonwebtoken';import { query } from '../database/postgres';
 
 const JWT_SECRET = process.env.JWT_SECRET ;
 if (!JWT_SECRET) throw new Error('JWT_SECRET is not set');
@@ -18,7 +18,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
 
     try {
         const decoded = jwt.verify(token, JWT_SECRET);
-        req.user = decoded; try { const accountStatusResult = await dbQuery('SELECT is_banned, is_muted FROM users WHERE id = $1', [(decoded as any).id]); const accountStatus = accountStatusResult.rows[0]; if (accountStatus?.is_banned) { return res.status(403).json({ message: 'Account suspended' }); } const urlParts = (req.originalUrl || '').split('?')[0].split('/'); if (accountStatus?.is_muted && req.method !== 'GET' && urlParts[1] === 'api' && urlParts[2] === 'rooms' && (urlParts.includes('chat') || urlParts.includes('comments'))) { return res.status(403).json({ message: 'Account muted' }); } } catch (statusError) { /* Fix batch 3: status lookup failed - do not block the request on a lookup error. */ }
+        req.user = decoded; try { const accountStatusResult = await query('SELECT is_banned, is_muted FROM users WHERE id = $1', [(decoded as any).id]); const accountStatus = accountStatusResult.rows[0]; if (accountStatus?.is_banned) { return res.status(403).json({ message: 'Account suspended' }); } const urlParts = (req.originalUrl || '').split('?')[0].split('/'); if (accountStatus?.is_muted && req.method !== 'GET' && urlParts[1] === 'api' && urlParts[2] === 'rooms' && (urlParts.includes('chat') || urlParts.includes('comments'))) { return res.status(403).json({ message: 'Account muted' }); } } catch (statusError) { /* Fix batch 3: status lookup failed - do not block the request on a lookup error. */ }
         next();
     } catch (error) {
         res.status(401).json({ message: 'Invalid or expired token' });
