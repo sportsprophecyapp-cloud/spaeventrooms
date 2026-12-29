@@ -259,7 +259,7 @@ export const deleteAccount = async (req: AuthRequest, res: Response) => {
 export const forgotPassword = async (req: Request, res: Response) => {
         const email = req.body.email?.toLowerCase();
     try {
-                const result = await dbQuery('SELECT id, username, email FROM users WHERE email = $1', email, [email]);
+                        const result = await dbQuery('SELECT id, username, email FROM users WHERE email = $1', [email]);
         if (result.rows.length === 0) return res.status(404).json({ error: 'Email not found' });
 
         const user = result.rows[0];
