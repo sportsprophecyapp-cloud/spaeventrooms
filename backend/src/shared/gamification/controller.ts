@@ -567,7 +567,7 @@ export const handleGetHistory = async (req: Request, res: Response) => {
 
         let queryStr = `
             SELECT 
-                p.id, p.prediction_data->>'pick' as pick, p.created_at, p.result as status,
+                p.id, COALESCE(p.prediction_data->>'pick', p.prediction_data->>'winner') as pick, p.created_at, p.result as status,
                 m.home_team, m.away_team, m.home_logo, m.away_logo, m.score_home, m.score_away, m.start_time,
                 'soccer' as sport
             FROM soccer_predictions p
