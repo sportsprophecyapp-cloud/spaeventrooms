@@ -294,12 +294,22 @@ export class GamificationService {
         const client = await getClient();
         try {
             const userRes = await client.query(`
-                SELECT current_level, streak, max_streak, draws_won, arena_stats, correct_predictions
+                SELECT current_level, consecutive_login_days,
+                       (SELECT COUNT(*) FROM soccer_predictions WHERE user_id = $1 AND result = 'correct')
+                     + (SELECT COUNT(*) FROM nhl_predictions WHERE user_id = $1 AND result = 'correct') AS correct_predictions
                 FROM users WHERE id = $1
             `, [userId]);
             
             if (userRes.rows.length === 0) return null;
-            const user = userRes.rows[0];
+            const row = userRes.rows[0];
+            const user = {
+                current_level: row.current_level,
+                streak: row.consecutive_login_days || 0,
+                max_streak: row.consecutive_login_days || 0,
+                draws_won: 0,
+                arena_stats: {},
+                correct_predictions: parseInt(row.correct_predictions || '0')
+            };
             
             // Handle potentially undefined jsonb
             const arenaStats = typeof user.arena_stats === 'string' ? JSON.parse(user.arena_stats) : (user.arena_stats || {});
@@ -369,6 +379,9 @@ export class GamificationService {
                     drawsWon: user.draws_won
                 }
             };
+        } catch (err) {
+            console.error('getLayeredIdentity failed (non-fatal):', err);
+            return null;
         } finally {
             client.release();
         }

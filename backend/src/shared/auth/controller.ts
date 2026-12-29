@@ -34,8 +34,13 @@ export const getMe = async (req: AuthRequest, res: Response) => {
         }
 
         // Fetch Layered Identity
-        const { gamificationService } = require('../gamification/GamificationService');
-        const layeredIdentity = await gamificationService.getLayeredIdentity(userId);
+        let layeredIdentity = null;
+        try {
+            const { gamificationService } = require('../gamification/GamificationService');
+            layeredIdentity = await gamificationService.getLayeredIdentity(userId);
+        } catch (identityErr) {
+            console.error('Layered identity failed (non-fatal):', identityErr);
+        }
 
         res.json({
             success: true, user: {
