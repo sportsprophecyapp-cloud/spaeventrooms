@@ -20,8 +20,10 @@ export const resolveSoccerPredictions = async () => {
         `);
 
         for (const row of pending.rows) {
+            try {
             const { id, user_id, prediction_data, score_home, score_away, match_id } = row;
-            const pick = prediction_data.pick;
+            const pick = prediction_data.pick ?? prediction_data.winner;
+            if (!pick) { console.log('Skipping soccer prediction with no pick or winner', id); continue; }
 
             // SAFETY: If we are resolving this but DB says it's not finished, mark it finished now
             if (row.status !== 'finished') {
@@ -33,8 +35,8 @@ export const resolveSoccerPredictions = async () => {
             else if (score_away > score_home) actualWinner = row.away_team;
 
             // Robust comparison: normalize strings
-            const normalize = (s: string) => s.trim().toLowerCase();
-            const isCorrect = normalize(pick) === normalize(actualWinner);
+            const normalize = (s: any) => (s ? String(s).trim().toLowerCase() : '');
+            const isCorrect = normalize(pick)  !== '' && normalize(actualWinner) !== '' && normalize(pick) === normalize(actualWinner);
 
             console.log(`🔍 Resolving Prediction ${id}: Pick [${pick}] vs Winner [${actualWinner}] -> ${isCorrect ? '✅' : '❌'}`);
 
@@ -76,7 +78,7 @@ export const resolveSoccerPredictions = async () => {
                     [resultStatus, pointsEarned, id]
                 );
             }
-        }
+                    } catch (rowErr) { console.error('Soccer resolver row failed', id, rowErr)}        }
 
         // --- STALE CLEANUP PASS ---
         // Identify predictions for matches that started > 8 days ago and are STILL pending.

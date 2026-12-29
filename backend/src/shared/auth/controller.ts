@@ -8,7 +8,8 @@ import { OAuth2Client } from 'google-auth-library';
 import { generateReferralCode } from '../utils/referralCode';
 import { ReferralService } from '../gamification/ReferralService';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_keys_123';
+const JWT_SECRET = process.env.JWT_SECRET ;
+if (!JWT_SECRET) throw new Error('JWT_SECRET is not set');
 
 // RESTORED TO STABLE STATE: All original functions are fully implemented.
 
@@ -252,18 +253,6 @@ export const deleteAccount = async (req: AuthRequest, res: Response) => {
         await dbQuery('DELETE FROM users WHERE id = $1', [userId]);
         res.status(200).json({ success: true, message: 'Account has been permanently deleted.' });
     } catch (err) { res.status(500).json({ error: 'An error occurred during account deletion.' }); }
-};
-
-export const resetAdminPassword = async (req: Request, res: Response) => {
-    // This is a sensitive operation and should be handled with care.
-    const { password } = req.body;
-    const emailToUpdate = 'sportsprophecyapp@gmail.com';
-    if (!password || password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
-    try {
-        const hashedPassword = await bcrypt.hash(password, 10);
-        await dbQuery('UPDATE users SET password_hash = $1, permissions = $2 WHERE email = $3', [hashedPassword, '["super_admin"]', emailToUpdate]);
-        res.json({ success: true, message: 'Admin password has been successfully reset.' });
-    } catch (error) { res.status(500).json({ error: 'Server error during password reset.' }); }
 };
 
 // RESTORED: Forgot Password Flow

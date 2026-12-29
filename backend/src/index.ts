@@ -3,8 +3,6 @@ import dotenv from 'dotenv';
 import app from './app';
 import { socketService } from './shared/socket/SocketService';
 import { roomRegistry } from './rooms/registry';
-import { connectRedis } from './shared/database/redis';
-// import { startKeepAlive } from './shared/cron/keepAlive';
 import { startSoccerScheduler } from './rooms/soccer/scheduler';
 import { initBackupScheduler } from './shared/services/backupScheduler';
 
@@ -29,7 +27,6 @@ const io = socketService.getIO(); // Get the io instance from the service
         console.error("\n[CRITICAL] THE_ODDS_API_KEY not found in .env. Real-time predictions will be disabled.\n");
     }
 
-    await connectRedis();
 
     // AUTO-RESOLVE BACKLOG ON STARTUP (v3.7)
     const { SystemMaintenanceService } = require('./shared/database/SystemMaintenanceService');

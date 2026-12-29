@@ -26,7 +26,6 @@ pool.on('error', (err) => {
     if ((err as any).code === 'ENOTFOUND') {
         console.error(`🚨 DNS Resolution Error: Could not find host. Check DATABASE_URL.`);
     }
-    process.exit(-1);
 });
 
 // Helper for single queries

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getMe, login, register, updateUsername, getProfile, resetAdminPassword, deleteAccount, forgotPassword, resetPassword, googleLogin, getPublicProfileByReferralCode, uploadCustomAvatar } from './controller';
+import { getMe, login, register, updateUsername, getProfile, deleteAccount, forgotPassword, resetPassword, googleLogin, getPublicProfileByReferralCode, uploadCustomAvatar } from './controller';
 import { authenticate } from './middleware';
 
 const router = Router();
@@ -21,8 +21,5 @@ router.post('/upload-avatar', authenticate, uploadCustomAvatar);
 // Profile route
 router.get('/profile/:userId', getProfile);
 router.get('/public-profile/:referralCode', getPublicProfileByReferralCode);
-
-// Temporary Admin route
-router.post('/reset-admin-password', resetAdminPassword);
 
 export default router;
