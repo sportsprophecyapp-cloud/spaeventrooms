@@ -106,14 +106,14 @@ export const getMatchSentiment = async (req: AuthRequest, res: Response) => {
         
         const result = await query(
             `SELECT 
-                COALESCE(p.prediction_data->>'pick', p.prediction_data->>'winner') aspick,
+                COALESCE(p.prediction_data->>'pick', p.prediction_data->>'winner') as pick,
                 COUNT(*) as count,
                 m.home_team,
                 m.away_team
              FROM ${table} p
              JOIN ${table.replace('_predictions', '_matches')} m ON p.match_id = m.match_id
              WHERE p.match_id = $1
-             GROUP BY COALESCE(p.prediction_data->>'pick', p.prediction_data->>'winner'), m.home_team, m.away_team,
+             GROUP BY COALESCE(p.prediction_data->>'pick', p.prediction_data->>'winner'), m.home_team, m.away_team`,
             [matchId]
         );
 
