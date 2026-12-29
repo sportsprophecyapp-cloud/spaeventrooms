@@ -1,8 +1,8 @@
 import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) throw new Error('JWT_SECRET is not set');
+if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is not set');
+const JWT_SECRET: string = process.env.JWT_SECRET;
 
 // Mini-batch (fix #14): socket identity comes ONLY from a verified JWT in
 // socket.handshake.auth.token - the same secret and payload as the REST
