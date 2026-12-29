@@ -257,9 +257,9 @@ export const deleteAccount = async (req: AuthRequest, res: Response) => {
 
 // RESTORED: Forgot Password Flow
 export const forgotPassword = async (req: Request, res: Response) => {
-    const { email } = req.body;
+        const email = req.body.email?.toLowerCase();
     try {
-        const result = await dbQuery('SELECT id, username FROM users WHERE email = $1', [email]);
+                const result = await dbQuery('SELECT id, username, email FROM users WHERE email = $1', email, [email]);
         if (result.rows.length === 0) return res.status(404).json({ error: 'Email not found' });
 
         const user = result.rows[0];
@@ -268,14 +268,16 @@ export const forgotPassword = async (req: Request, res: Response) => {
         const token = jwt.sign({ id: user.id, type: 'reset' }, JWT_SECRET, { expiresIn: '1h' });
 
         // Use the Email Service (Handles both Dev Logging and Prod Sending)
-        const resetLink = `http://${req.headers.host}/auth/reset?token=${token}`;
+                const base = process.env.FRONTEND_URL || 'https://sportsprophecyapp.com';
+        const resetLink = `${base}/auth/reset?token=${token}`;
 
-        await sendEmail({
-            to: email,
+        const sent = await sendEmail({
+            to: user.email,
             subject: 'Events Arena: Password Reset Request',
             text: `You requested a password reset. Click here: ${resetLink}`,
             html: `<p>You requested a password reset.</p><p><a href="${resetLink}">Click here to reset your password</a></p>`
         });
+        if (!sent) return res.status(500).json({ success: false, message: 'Password reset email could not be sent. Please try again later.' });
 
         res.json({ success: true, message: 'Reset link sent' });
     } catch (err) {
