@@ -358,21 +358,22 @@ const initDB = async () => {
             `);
         }
 
-        // 14. Set the First Official Draw Date (June 1st, 2026)
-        console.log('📅 Setting 1st Official Draw Date (June 1st, 2026)...');
-        await client.query(`
-            UPDATE prize_draws 
-            SET draw_date = '2026-06-01 00:00:00' 
-            WHERE draw_date IS NULL OR status = 'active'
-        `);
+        // 14. Prize draws: do NOT touch draw_date here. An earlier version
+        // of this step forced every active draw's date to 2026-06-01 on
+        // EVERY boot, which kept the live draw permanently in the past
+        // (frozen 0-0-0-0 countdowns) and silently undid every admin date
+        // change at the next restart or deploy. Draw dates are set by an
+        // admin in the Draw Room (PATCH /api/gamification/draws/:id) and
+        // must survive restarts.
 
-        // Ensure at least one prize draw exists with the correct date
+        // Ensure at least one prize draw exists (seeded with no date —
+        // an admin sets the real date in the Draw Room)
         const drawCount = await client.query('SELECT count(*) FROM prize_draws WHERE status = \'active\'');
         if (parseInt(drawCount.rows[0].count) === 0) {
             console.log('🎟️ Seeding first official Prize Draw...');
             await client.query(`
                 INSERT INTO prize_draws (title, prize, description, room_id, status, draw_date)
-                VALUES ('The Founding Arena Draw', '$50 CDN Google Gift Card', 'The first official reward for the Events Arena community. Winner will be announced on June 1st.', 'soccer', 'active', '2026-06-01 00:00:00')
+                VALUES ('The Founding Arena Draw', '$50 CDN Google Gift Card', 'The first official reward for the Events Arena community. The winner announcement date will be announced soon.', 'soccer', 'active', NULL)
             `);
         }
 

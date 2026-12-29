@@ -89,7 +89,14 @@ const runSchedulerCycle = async () => {
             OR (status = 'finished' AND updated_at > NOW() - INTERVAL '4 hours')
             OR (status = 'scheduled' AND start_time < NOW() + INTERVAL '2 hours')
         `);
-        if (parseInt(nhlActiveResult.rows[0].count) > 0) {
+        // Schedule refill: if NO NHL matches are scheduled at all, the table
+        // can never become "active" on its own (the old condition required an
+        // existing live/recent/upcoming row), so the arena stayed empty
+        // forever once the last scheduled game aged out. Refill instead.
+        const nhlScheduledResult = await query(`
+            SELECT COUNT(*) FROM nhl_matches WHERE status = 'scheduled'
+        `);
+        if (parseInt(nhlActiveResult.rows[0].count) > 0 || parseInt(nhlScheduledResult.rows[0].count) === 0) {
              console.log(`🎯 [Targeted Poll] NHL matches are active.`);
              const { fetchLiveNhlMatches } = require('../../shared/services/nhlApi');
              await fetchLiveNhlMatches().catch((e: any) => 0);
@@ -109,6 +116,21 @@ export const startSoccerScheduler = () => {
     const initialSync = async () => {
         const countRes = await query('SELECT count(*) FROM soccer_matches');
         const count = parseInt(countRes.rows[0].count);
+
+        // NHL bootstrap: the NHL sync otherwise only runs in the 4 AM
+        // heartbeat branch or when NHL rows are already active, so an
+        // empty/stale NHL table never refills. Sync at startup whenever
+        // no NHL matches are scheduled.
+        try {
+            const nhlCountRes = await query(`SELECT count(*) FROM nhl_matches WHERE status = 'scheduled'`);
+            if (parseInt(nhlCountRes.rows[0].count) === 0) {
+                console.log('🏒 No scheduled NHL matches: Performing NHL schedule sync...');
+                const { fetchLiveNhlMatches } = require('../../shared/services/nhlApi');
+                await fetchLiveNhlMatches().catch((e: any) => 0);
+            }
+        } catch (e) {
+            console.error('❌ NHL startup sync failed:', e);
+        }
 
         if (count === 0) {
             console.log('🚀 DB Empty: Performing full initial schedule sync...');
