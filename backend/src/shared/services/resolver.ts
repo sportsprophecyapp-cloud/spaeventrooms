@@ -25,7 +25,8 @@ export const resolveSoccerPredictions = async () => {
             const pick = prediction_data.pick ?? prediction_data.winner;
             if (!pick) { console.log('Skipping soccer prediction with no pick or winner', id); continue; }
 
-            // SAFETY: If we are resolving this but DB says it's not finished, mark it finished now
+            if (score_home == null || score_away == null) { console.log('Soccer match awaiting score, skipping prediction', id, 'match', match_id); continue; }
+        // SAFETY: If we are resolving this but DB says it's not finished, mark it finished now
             if (row.status !== 'finished') {
                 await query('UPDATE soccer_matches SET status = \'finished\', updated_at = NOW() WHERE match_id = $1', [match_id]);
             }

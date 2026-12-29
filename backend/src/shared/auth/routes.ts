@@ -19,7 +19,7 @@ router.delete('/delete-account', authenticate, deleteAccount);
 router.post('/upload-avatar', authenticate, uploadCustomAvatar);
 
 // Profile route
-router.get('/profile/:userId', getProfile);
+router.get('/profile/:userId', authenticate, getProfile);
 router.get('/public-profile/:referralCode', getPublicProfileByReferralCode);
 
 export default router;

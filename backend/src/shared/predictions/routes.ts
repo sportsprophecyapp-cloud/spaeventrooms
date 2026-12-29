@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import * as controllers from './controller';
-import { authenticate } from '../auth/middleware';
+import { authenticate, hasPermission } from '../auth/middleware';
 import commentRoutes from '../comments/routes';
 
 const router = Router({ mergeParams: true });
@@ -12,7 +12,7 @@ router.post('/match', authenticate, controllers.submitMatchPrediction);
 
 // Custom prediction routes
 router.get('/', controllers.getPredictions);
-router.post('/', authenticate, controllers.createPrediction);
+router.post('/', authenticate, hasPermission('can_create_rooms'), controllers.createPrediction);
 router.post('/:id/submit', authenticate, controllers.submitPrediction);
 router.post('/:id/reveal', authenticate, controllers.revealAnswer);
 

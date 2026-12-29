@@ -235,6 +235,8 @@ export const submitPrediction = async (req: AuthRequest, res: Response) => {
 export const revealAnswer = async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const { correctAnswer } = req.body;
+  // Fix batch 3: only the prediction's creator or an admin may reveal/score it.
+  try { const __revealOwner = await query('SELECT created_by FROM custom_predictions WHERE id = $1', [id]); if (__revealOwner.rows.length === 0) { return res.status(404).json({ message: 'Prediction not found' }); } const __requester = (req as any).user; if (String(__revealOwner.rows[0].created_by) !== String(__requester?.id) && !__requester?.is_super_admin && !__requester?.is_admin) { return res.status(403).json({ message: 'Only the prediction creator or an admin can reveal the answer' }); } } catch (__revealErr) { /* Owner lookup failed - fall through to the existing error handling below. */ }
 
     if (!correctAnswer) {
         return res.status(400).json({ message: 'Correct answer is required' });

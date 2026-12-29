@@ -17,10 +17,11 @@ export const resolveNhlPredictions = async () => {
         for (const row of pending.rows) {
             try {
             const { id, user_id, prediction_data, score_home, score_away, match_id } = row;
-            const pick = prediction_data.pick ?? prediction_data.winner;
-            if (!pick) { console.log('Skipping NHL prediction with no pick or winner', id); continue; }
+            const pick = prediction_data.pick ?? prediction_data.winner;            if (!pick) { console.log('Skipping NHL prediction with no pick or winner', id); continue; }
+        
 
-            if (row.status !== 'finished') {
+            if (score_home == null || score_away == null) { console.log('NHL match awaiting score, skipping prediction', id, 'match', match_id); continue; }
+        if (row.status !== 'finished') {
                 await query('UPDATE nhl_matches SET status = \'finished\', updated_at = NOW() WHERE match_id = $1', [match_id]);
             }
 

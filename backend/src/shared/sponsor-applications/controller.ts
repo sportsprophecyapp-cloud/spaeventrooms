@@ -256,15 +256,19 @@ export const getAllSponsors = async (req: Request, res: Response) => {
     } catch (err) { res.status(500).json({ error: 'Fetch failed' }); }
 };
 
+// Fix batch 3: allowlist for SQL update keys - request-body keys are never interpolated directly.
+const SPONSOR_APPLICATION_ALLOWED_COLUMNS = new Set(['brand_name', 'contact_email', 'website_url', 'arena_target', 'frequency', 'prize_quantity', 'prize_description', 'logo_url', 'prize_image_url', 'creative_config', 'agreed', 'status', 'stripe_session_id', 'package_tier', 'sponsor_name', 'contact_name', 'message', 'room_id', 'package_id', 'amount', 'notes', 'admin_notes', 'reviewed_by', 'reviewed_at', 'payment_status', 'contact_phone', 'preferred_placement', 'budget', 'company_name', 'event_name', 'event_date', 'event_location', 'event_description']);
+const ROOM_SPONSOR_ALLOWED_COLUMNS = new Set(['room_id', 'sponsor_name', 'logo_url', 'website_url', 'prize_description', 'application_id', 'is_active', 'prize_escrow_required', 'tier', 'description', 'contact_email', 'package_id', 'sort_order']);
+
 export const updateApplication = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
-        const updates = req.body;
-        const keys = Object.keys(updates);
+        const updates = req.body;    const allowedColumns = SPONSOR_APPLICATION_ALLOWED_COLUMNS;
+        const keys = Object.keys(updates).filter((key) => allowedColumns.has(key));
         if (keys.length === 0) return res.status(400).json({ error: 'No updates provided' });
 
         const setClause = keys.map((key, i) => `${key} = $${i + 1}`).join(', ');
-        await dbQuery(`UPDATE sponsor_applications SET ${setClause} WHERE id = $${keys.length + 1}`, [...Object.values(updates), id]);
+        await dbQuery(`UPDATE sponsor_applications SET ${setClause} WHERE id = $${keys.length + 1}`, [...keys.map((key) => updates[key]), id]);
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: 'Update failed' }); }
 };
@@ -272,12 +276,12 @@ export const updateApplication = async (req: AuthRequest, res: Response) => {
 export const updateSponsor = async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params;
-        const updates = req.body;
-        const keys = Object.keys(updates);
+        const updates = req.body;    const allowedColumns = ROOM_SPONSOR_ALLOWED_COLUMNS;
+        const keys = Object.keys(updates).filter((key) => allowedColumns.has(key));
         if (keys.length === 0) return res.status(400).json({ error: 'No updates provided' });
 
         const setClause = keys.map((key, i) => `${key} = $${i + 1}`).join(', ');
-        await dbQuery(`UPDATE room_sponsors SET ${setClause} WHERE id = $${keys.length + 1}`, [...Object.values(updates), id]);
+        await dbQuery(`UPDATE room_sponsors SET ${setClause} WHERE id = $${keys.length + 1}`, [...keys.map((key) => updates[key]), id]);
         res.json({ success: true });
     } catch (err) { res.status(500).json({ error: 'Update failed' }); }
 };

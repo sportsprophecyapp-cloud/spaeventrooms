@@ -171,6 +171,9 @@ export const updateUsername = async (req: AuthRequest, res: Response) => {
 
 export const getProfile = async (req: Request, res: Response) => {
     const { userId } = req.params;
+    // Fix batch 3: email and token/points/ticket balances are private - only the profile owner or a super admin sees them.
+    const reqUser = (req as any).user;
+    const isOwnerOrAdmin = !!reqUser && (String(reqUser.id) === String(userId) || !!reqUser.is_super_admin);
     try {
         // 1. Fetch Core User Data (with equipped cosmetics)
         const userResult = await dbQuery(`
@@ -218,10 +221,10 @@ export const getProfile = async (req: Request, res: Response) => {
             user: {
                 id: user.id,
                 username: user.username,
-                email: user.email,
-                tokens: user.token_balance,
-                tickets: user.total_tickets,
-                points: user.total_points,
+                ...(isOwnerOrAdmin ? { email: user.email, tokens: user.token_balance, tickets: user.total_tickets, points: user.total_points } : {}),
+                
+                
+                
                 level: user.current_level,
                 referralCode: user.referral_code,
                 global_rank: globalRank,
